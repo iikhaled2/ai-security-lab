@@ -57,7 +57,3 @@ No single control stops every attack. Combining them stops all five, but one nor
 
 - The default model is **simulated** and obeys any instruction it recognizes. This keeps results repeatable, but a real model will behave differently.
 - "5/5 stopped" covers these five prompts only. At least one known bypass is left in place as an exercise.
-
-## Credits
-
-Lab code and documentation were created with Claude (Anthropic).
