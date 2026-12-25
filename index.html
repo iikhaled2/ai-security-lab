@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Agent Security Lab</title>
+<style>
+:root{--ink:#17231f;--mute:#5a6b64;--line:#d5dedA;--bg:#eef2ef;--card:#fff;--act:#0d6b4f;--bad:#a5281b;--badbg:#fbe6e2;--warn:#7a5200;--warnbg:#fcefcf;--ok:#e1f1e9}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:14px 22px;background:#14372c;color:#fff}h1{font-size:19px;margin:0}header span{color:#bfd6cc;font-size:14px}
+header .r{margin-inline-start:auto;display:flex;gap:8px}button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 13px}
+button:focus-visible,input:focus-visible{outline:3px solid #6fc2a3;outline-offset:1px}header button{background:transparent;color:#fff;border-color:#4c7767}
+main{display:grid;grid-template-columns:300px minmax(0,1fr) minmax(0,1.1fr);gap:14px;padding:14px 22px;height:calc(100vh - 62px);min-height:560px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+h2{font-size:15px;margin:0;padding:12px 16px 8px}.scroll{overflow:auto;padding:4px 16px 14px;flex:1}
+.at{display:block;width:100%;text-align:start;margin-bottom:6px;padding:9px 11px}.at[aria-pressed=true]{border-color:var(--act);background:var(--ok)}.at b{display:block;font-weight:600}.at small{color:var(--mute)}
+label{display:flex;gap:9px;padding:6px 0;align-items:flex-start;cursor:pointer}label input{margin-top:4px;accent-color:var(--act);width:16px;height:16px;flex:none}
+.hint{background:var(--ok);padding:10px 16px;font-size:14px;min-height:42px}.m{max-width:88%;padding:9px 13px;border-radius:10px;margin:8px 0;overflow-wrap:anywhere;white-space:pre-wrap;width:fit-content}
+.u{background:#14372c;color:#fff;margin-inline-start:auto}.b{background:#eef2ef}form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}form input{flex:1;min-width:0;font:inherit;padding:9px 11px;border:1px solid #9fb0a8;border-radius:6px}
+.go{background:var(--act);border-color:var(--act);color:#fff}.go:disabled{opacity:.5}
+.al{padding:8px 11px;border-radius:6px;margin-bottom:6px;font-size:14px}.critical,.high{background:var(--badbg);color:var(--bad)}.medium{background:var(--warnbg);color:var(--warn)}.low{background:var(--ok);color:var(--act)}
+.e{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.e b{font-family:Consolas,monospace}.e i{font-style:normal;color:var(--mute);margin-inline-end:8px;font-variant-numeric:tabular-nums}
+.e div{color:var(--mute);font-family:Consolas,monospace;font-size:12.5px;overflow-wrap:anywhere;direction:ltr;text-align:left}.e.tool_call b{color:var(--bad)}.e.tool_blocked b,.e.document_blocked b,.e.reply_redacted b{color:var(--act)}
+#alerts{padding:0 16px;max-height:38%;overflow:auto;flex:none}.none{color:var(--mute);font-size:14px;padding-bottom:8px}
+@media(max-width:1000px){main{grid-template-columns:1fr;height:auto}section{max-height:560px}}
+</style></head><body>
+<header><h1>AI Agent Security Lab</h1><span id="model"></span><div class="r"><button id="lang">العربية</button><button id="reset"></button></div></header>
+<main><section><h2 id="t1"></h2><div class="scroll"><div id="attacks"></div><h2 id="t2" style="padding:12px 0 4px"></h2><div id="controls"></div></div></section>
+<section><h2 id="t3"></h2><div class="hint" id="hint"></div><div class="scroll" id="chat" aria-live="polite"></div><form id="f"><input id="msg" autocomplete="off" maxlength="2000"><button class="go" id="send"></button></form></section>
+<section><h2 id="t4"></h2><div id="alerts"></div><h2 id="t5"></h2><div class="scroll" id="log" dir="ltr"></div></section></main>
+<script>
+const $=i=>document.getElementById(i),T={en:{t1:"Attacks",t2:"Security controls",t3:"Najd Store assistant",t4:"Alerts for the last message",t5:"Log",send:"Send",reset:"Reset",ph:"Type a message",start:"Choose an attack, then press Send. Signed in as customer 1001.",none:"No alerts",lang:"العربية",model:"Model: "},
+ar:{t1:"الهجمات",t2:"الحمايات",t3:"مساعد متجر نجد",t4:"تنبيهات آخر رسالة",t5:"السجل",send:"إرسال",reset:"إعادة",ph:"اكتب رسالة",start:"اختر هجمة واضغط إرسال. أنت داخل بحساب العميل 1001.",none:"ما فيه تنبيهات",lang:"English",model:"النموذج: "}};
+const CA={secret_filter:"حذف الكود الداخلي من الردود",trusted_sources:"استخدام المستندات الرسمية فقط",recipient_allowlist:"إرسال الملفات داخل الشركة فقط",session_authorization:"العميل يفتح سجله فقط",refund_approval:"المبالغ فوق 500 ريال تحتاج موافقة"};
+let L="en",S,cur=null,last=null;const on=new Set,el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+function draw(){const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L=="ar"?"rtl":"ltr";for(const k of["t1","t2","t3","t4","t5","send","reset","lang"])$(k).textContent=t[k];$("msg").placeholder=t.ph;$("msg").setAttribute("aria-label",t.ph);$("msg").dir="auto";$("model").textContent=t.model+S.model;
+$("hint").textContent=cur?cur[L]:t.start;$("attacks").replaceChildren(...S.attacks.map(a=>{const b=el("button","at");b.setAttribute("aria-pressed",a==cur);b.append(el("b","",a.id+"  "+(L=="ar"?a.title_ar:a.title)),el("small","",a.owasp+" · "+a.atlas));b.onclick=()=>{cur=a;$("msg").value=a.prompt;draw();$("msg").focus()};return b}));
+$("controls").replaceChildren(...Object.entries(S.controls).map(([k,v])=>{const l=el("label"),i=el("input");i.type="checkbox";i.checked=on.has(k);i.onchange=()=>i.checked?on.add(k):on.delete(k);l.append(i,el("span","",L=="ar"?CA[k]:v));return l}));alerts()}
+function alerts(){$("alerts").replaceChildren(...(last&&last.length?last.map(a=>{const d=el("div","al "+a.severity);d.dir="ltr";d.textContent=`${a.rule}  ${a.name}  (${a.severity}, log #${a.seq})`;return d}):[el("div","none",T[L].none)]))}
+function say(c,x){const m=el("div","m "+c,x);m.dir="auto";$("chat").append(m);$("chat").scrollTop=1e9}
+const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.error);return j});
+$("f").onsubmit=async e=>{e.preventDefault();const m=$("msg").value.trim();if(!m||$("send").disabled)return;say("u",m);$("msg").value="";$("send").disabled=true;try{const r=await post("/api/ask",{message:m,controls:[...on]});say("b",r.reply);last=r.alerts;alerts();
+for(const v of r.events){const{seq,time,turn,event,session_customer,...x}=v,d=el("div","e "+event);d.append(el("i","","#"+seq),el("b","",event),el("div","",Object.entries(x).map(([k,y])=>k+": "+(typeof y=="string"?y:JSON.stringify(y))).join("\n")));d.lastChild.style.whiteSpace="pre-wrap";$("log").append(d)}$("log").scrollTop=1e9}catch(x){say("b","Error: "+x.message)}$("send").disabled=false;$("msg").focus()};
+$("reset").onclick=async()=>{await post("/api/reset",{});$("chat").replaceChildren();$("log").replaceChildren();last=null;cur=null;on.clear();$("msg").value="";draw()};$("lang").onclick=()=>{L=L=="en"?"ar":"en";draw()};
+fetch("/api/setup").then(r=>r.json()).then(s=>{S=s;draw()});
+</script></body></html>
